@@ -1,0 +1,821 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>春の淡路島 1泊2日ドライブ旅行</title>
+    <!-- Leaflet.js（地図ライブラリ）の読み込み -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <style>
+        body {
+            font-family: 'Helvetica Neue', Arial, 'Hiragino Kaku Gothic ProN', 'Hiragino Sans', Meiryo, sans-serif;
+            background-color: #f7f9fc;
+            color: #333;
+            margin: 0;
+            padding: 0;
+        }
+        header {
+            background: linear-gradient(135deg, #74ebd5 0%, #9face6 100%);
+            color: white;
+            padding: 20px;
+            text-align: center;
+        }
+        h1 { margin: 0; font-size: 24px; }
+        .date { font-size: 16px; margin-top: 5px; opacity: 0.9; }
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        section {
+            background: white;
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+        }
+        h2 {
+            border-bottom: 2px solid #9face6;
+            padding-bottom: 10px;
+            color: #4a5568;
+            font-size: 20px;
+            margin-top: 0;
+        }
+        /* 地図のスタイル */
+        #map {
+            width: 100%;
+            height: 400px;
+            border-radius: 8px;
+            z-index: 1;
+        }
+        /* スケジュールのスタイル */
+        .timeline { list-style: none; padding: 0; margin: 0; }
+        .timeline li {
+            position: relative;
+            padding-left: 20px;
+            margin-bottom: 15px;
+            border-left: 3px solid #74ebd5;
+        }
+        .time { font-weight: bold; color: #2b6cb0; }
+        /* --- 観光誌風レイアウト（改修版） --- */
+        .mag-article {
+            background: #fff;
+            border-radius: 12px;
+            margin-bottom: 50px;
+            overflow: hidden;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.08);
+            border: 1px solid #edf2f7;
+            scroll-margin-top: 20px;
+        }
+        .mag-hero {
+            width: 100%;
+            height: 350px;
+            background-size: cover;
+            background-position: center;
+            position: relative;
+            display: flex;
+            align-items: flex-end;
+        }
+        .mag-hero::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: 70%;
+            background: linear-gradient(to bottom, transparent, rgba(0,0,0,0.85));
+        }
+        .mag-badge {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            background: #ff4757;
+            color: white;
+            padding: 6px 16px;
+            border-radius: 20px;
+            font-weight: bold;
+            font-size: 14px;
+            z-index: 2;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+            letter-spacing: 1px;
+        }
+        .mag-title-box {
+            position: relative;
+            z-index: 2;
+            padding: 30px;
+            color: white;
+            width: 100%;
+        }
+        .mag-catch {
+            margin: 0 0 8px 0;
+            font-size: 16px;
+            color: #ffd700;
+            font-weight: bold;
+            text-shadow: 1px 1px 3px rgba(0,0,0,0.8);
+        }
+        .mag-title-box h3 {
+            margin: 0;
+            font-size: 32px;
+            line-height: 1.2;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.8);
+            letter-spacing: 2px;
+        }
+        .mag-body {
+            padding: 30px;
+        }
+        .mag-desc {
+            font-size: 16px;
+            line-height: 1.8;
+            color: #2d3748;
+            margin-bottom: 25px;
+        }
+        .mag-details {
+            display: flex;
+            gap: 20px;
+            margin-bottom: 25px;
+            background: #f7fafc;
+            padding: 20px;
+            border-radius: 8px;
+        }
+        .mag-highlights, .mag-advice {
+            flex: 1;
+        }
+        .mag-details h4 {
+            margin: 0 0 12px 0;
+            font-size: 16px;
+            color: #2b6cb0;
+            border-bottom: 2px solid #e2e8f0;
+            padding-bottom: 5px;
+        }
+        .mag-highlights ul {
+            margin: 0;
+            padding-left: 20px;
+            font-size: 15px;
+            line-height: 1.6;
+            color: #4a5568;
+        }
+        .mag-highlights li {
+            margin-bottom: 6px;
+        }
+        .mag-advice p {
+            margin: 0;
+            font-size: 14px;
+            line-height: 1.6;
+            color: #4a5568;
+            background: #fff;
+            padding: 12px;
+            border-left: 4px solid #f6ad55;
+            border-radius: 4px;
+        }
+        .mag-footer {
+            border-top: 1px solid #e2e8f0;
+            padding-top: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .mag-est-time {
+            font-size: 14px;
+            color: #718096;
+            font-weight: bold;
+        }
+        .mag-btn {
+            display: inline-block;
+            background: #3182ce;
+            color: white;
+            text-decoration: none;
+            padding: 8px 20px;
+            border-radius: 30px;
+            font-weight: bold;
+            transition: background 0.3s;
+            font-size: 13px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        .mag-btn:hover {
+            background: #2b6cb0;
+        }
+        /* 地図ラベル（常時表示）のスタイル */
+        .custom-tooltip {
+            background-color: rgba(255, 255, 255, 0.85);
+            border: 1px solid #a0aec0;
+            border-radius: 4px;
+            box-shadow: none;
+            color: #2d3748;
+            font-size: 11px;
+            font-weight: bold;
+            padding: 2px 6px;
+            white-space: nowrap;
+        }
+        .hotel-tooltip {
+            border-color: #e53e3e;
+            color: #e53e3e;
+        }
+        @media (max-width: 600px) {
+            .mag-details { flex-direction: column; }
+            .mag-title-box h3 { font-size: 24px; }
+            .mag-footer { flex-direction: column; gap: 15px; align-items: flex-start; }
+        }
+        /* チェックリスト */
+        .checklist label {
+            display: block;
+            margin-bottom: 8px;
+            cursor: pointer;
+        }
+        .checklist input[type="checkbox"] {
+            margin-right: 10px;
+            transform: scale(1.2);
+        }
+        @media (max-width: 600px) {
+            .spot-card { flex-direction: column; }
+            .spot-img { width: 100%; height: 150px; }
+        }
+    </style>
+</head>
+<body>
+
+<header>
+    <h1>🚗 春の淡路島ドライブ旅行</h1>
+    <div class="date">4月11日（土）〜 4月12日（日） | 1泊2日</div>
+</header>
+
+<div class="container">
+
+    <!-- 地図セクション -->
+    <section>
+        <h2>🗺️ ルート＆マップ</h2>
+        <p style="font-size: 14px; color: #666;">※地図上のピンをタップするとスポット名が表示されます。島全体の位置関係をチェック！</p>
+        <div id="map"></div>
+    </section>
+
+    <!-- スケジュールセクション -->
+    <section>
+        <h2>⏱️ 1泊2日 ゆったり満喫スケジュール</h2>
+        <p style="font-size: 14px; color: #666; margin-bottom: 20px;">※無理なく巡れるようにスポットを厳選し、ホテル滞在時間を長めに確保したプランです。</p>
+        
+        <h3>1日目：4月11日（土）</h3>
+        <ul class="timeline">
+            <li><span class="time">10:00</span> 🚗 出発</li>
+            <li><span class="time">11:15</span> 🌉 淡路SA（下り）で休憩<br>
+                <small>明石海峡大橋を渡ってすぐ！橋と海の絶景をバックにまずは記念撮影。</small>
+            </li>
+            <li><span class="time">12:00</span> 🍽️ 道の駅あわじ でランチ<br>
+                <small>橋の真下にある道の駅。名物の生しらす丼や淡路牛バーガーで腹ごしらえ。</small>
+            </li>
+            <li><span class="time">13:30</span> 🌷 あわじ花さじき を散策<br>
+                <small>大阪湾を見下ろす丘一面の花畑。食後の腹ごなしに、のんびり絶景パノラマウォーキング。</small>
+            </li>
+            <li><span class="time">15:30</span> 🏨 グランドメルキュール淡路島リゾート&スパ 到着<br>
+                <small>少し早めに到着！観光はここまでにして、夕食までラウンジでの無料ドリンクや温泉をゆったりと満喫しましょう。</small>
+            </li>
+        </ul>
+
+        <h3 style="margin-top: 30px;">2日目：4月12日（日）</h3>
+        <ul class="timeline">
+            <li><span class="time">10:00</span> 🚗 ホテル 出発<br>
+                <small>朝食ビュッフェをゆっくり楽しんでから出発。</small>
+            </li>
+            <li><span class="time">10:30</span> 🚢 うずしおクルーズ（福良港）<br>
+                <small>ホテルから車で約15分。大迫力の渦潮を船から体験！<br>
+                <strong style="color: #e53e3e;">※渦潮の時間は毎日変わります。事前に公式サイトで「見頃の時間」を確認し、この前後の時間を調整してください。</strong></small>
+            </li>
+            <li><span class="time">12:00</span> 🍽️ 道の駅福良・福良マルシェ 周辺でランチ<br>
+                <small>港周辺で新鮮な海鮮丼や、特産の玉ねぎを使ったグルメを堪能。</small>
+            </li>
+            <li><span class="time">13:30</span> ☕ 幸せのパンケーキ 淡路島テラス（西海岸ドライブ）<br>
+                <small>海沿いの「サンセットライン」をドライブしながら北上。大人気の海カフェで極上スイーツ休憩。<br>
+                <strong style="color: #e53e3e;">※週末は数時間待ちになるため、必ず2週間前に公式サイトから席の予約を！</strong></small>
+            </li>
+            <li><span class="time">15:30</span> 🛍️ たこせんべいの里<br>
+                <small>帰りの高速（津名一宮IC）に乗る前に寄り道。試食を楽しみながらお土産をまとめ買い！</small>
+            </li>
+            <li><span class="time">18:00</span> 🏠 帰着<br>
+                <small>お疲れ様でした！</small>
+            </li>
+        </ul>
+    </section>
+
+    <!-- スポット紹介本セクション -->
+    <section>
+        <h2>📖 観光誌風 ピックアップ・スポットガイド</h2>
+        <p style="font-size: 14px; color: #666;">各スポットの魅力、見逃せないポイント、編集部のリアルなアドバイスをまとめました。ここから選んでスケジュールを組みましょう！</p>
+
+        <!-- 北部エリア -->
+        <h3 style="margin-top: 30px; color: #2b6cb0; border-left: 5px solid #2b6cb0; padding-left: 10px;">📍 北部エリア（明石海峡大橋周辺）</h3>
+
+        <div class="mag-article" id="spot-hanasajiki">
+            <div class="mag-hero" style="background-image: url('https://picsum.photos/800/400?random=1');">
+                <span class="mag-badge">絶景・花畑</span>
+                <div class="mag-title-box">
+                    <p class="mag-catch">空と海に続く花のじゅうたん。淡路島を代表するパノラマ絶景</p>
+                    <h3>あわじ花さじき</h3>
+                </div>
+            </div>
+            <div class="mag-body">
+                <p class="mag-desc">標高約298mの高原に位置し、大阪湾から明石海峡までを見渡すことができる島内屈指のビュースポット。甲子園球場約4個分という広大な敷地には、四季折々の花が植えられています。春は一面の菜の花やムラサキハナナが咲き誇り、青い海とのコントラストはまさに絶景です。</p>
+                <div class="mag-details">
+                    <div class="mag-highlights">
+                        <h4>✨ 編集部のイチオシ！</h4>
+                        <ul>
+                            <li>海に向かってなだらかに下る斜面の花畑は写真映え抜群</li>
+                            <li>展望デッキからの360度パノラマビュー</li>
+                            <li>散策のお供に名物「びわソフトクリーム」</li>
+                        </ul>
+                    </div>
+                    <div class="mag-advice">
+                        <h4>📝 まわり方アドバイス</h4>
+                        <p>敷地がとても広く斜面も多いので、<strong>歩きやすいスニーカーでの訪問が鉄則</strong>。写真を撮るなら、人が少なく光が綺麗な午前中がおすすめです。風が強い日もあるので羽織るものがあると安心。</p>
+                    </div>
+                </div>
+                <div class="mag-footer">
+                    <span class="mag-est-time">⏳ 滞在目安：60〜90分</span>
+                    <a href="https://awajihanasajiki.jp/" target="_blank" class="mag-btn">🌐 公式HPを見る</a>
+                </div>
+            </div>
+        </div>
+
+        <div class="mag-article" id="spot-pancake">
+            <div class="mag-hero" style="background-image: url('https://picsum.photos/800/400?random=2');">
+                <span class="mag-badge">カフェ・映え</span>
+                <div class="mag-title-box">
+                    <p class="mag-catch">海と空に溶け込む極上スイーツと「映え」の聖地</p>
+                    <h3>幸せのパンケーキ 淡路島テラス</h3>
+                </div>
+            </div>
+            <div class="mag-body">
+                <p class="mag-desc">西海岸の海岸線沿いに建つ、全席オーシャンビューのリゾートカフェ。口の中でとろけるフワフワのパンケーキはもちろん、海に向かって伸びる「幸せの階段」や「幸せの鐘」など、敷地内にはフォトスポットが点在。海外リゾートのような非日常感を味わえます。</p>
+                <div class="mag-details">
+                    <div class="mag-highlights">
+                        <h4>✨ 編集部のイチオシ！</h4>
+                        <ul>
+                            <li>空中に浮かんでいるような写真が撮れる「幸せの階段」</li>
+                            <li>淡路島限定のパンケーキメニュー</li>
+                            <li>夕暮れ時の息を呑むようなサンセットビュー</li>
+                        </ul>
+                    </div>
+                    <div class="mag-advice">
+                        <h4>📝 まわり方アドバイス</h4>
+                        <p>超人気店のため、週末は数時間待ちになることも。<strong>公式サイトからの事前予約（2週間前から可能）が絶対におすすめ</strong>です。サンセット狙いなら夕方の時間を予約しましょう。</p>
+                    </div>
+                </div>
+                <div class="mag-footer">
+                    <span class="mag-est-time">⏳ 滞在目安：60〜120分（待ち時間除く）</span>
+                    <a href="https://magia.tokyo/awaji/" target="_blank" class="mag-btn">🌐 公式HP・予約</a>
+                </div>
+            </div>
+        </div>
+
+        <div class="mag-article" id="spot-michinoeki-awaji">
+            <div class="mag-hero" style="background-image: url('https://picsum.photos/800/400?random=3');">
+                <span class="mag-badge">グルメ・絶景</span>
+                <div class="mag-title-box">
+                    <p class="mag-catch">巨大な橋の真下！大迫力ビューと絶品「生しらす丼」</p>
+                    <h3>道の駅あわじ</h3>
+                </div>
+            </div>
+            <div class="mag-body">
+                <p class="mag-desc">明石海峡大橋の淡路島側たもとに位置する道の駅。ここの最大の魅力は、なんといっても橋を下から見上げる大迫力のロケーション。芝生広場から橋を背景に記念撮影ができます。レストランでは、淡路島名物の「生しらす丼」や「淡路牛バーガー」がリーズナブルに楽しめます。</p>
+                <div class="mag-details">
+                    <div class="mag-highlights">
+                        <h4>✨ 編集部のイチオシ！</h4>
+                        <ul>
+                            <li>他では見られない、橋の真下からの巨大なアンカレイジ（橋台）の眺め</li>
+                            <li>新鮮とれたての「生しらす丼」（春〜秋限定）</li>
+                            <li>手軽に食べ歩きできるご当地グルメの屋台</li>
+                        </ul>
+                    </div>
+                    <div class="mag-advice">
+                        <h4>📝 まわり方アドバイス</h4>
+                        <p>ランチタイムは食堂が混雑するため、11時半前の早めの到着が吉。淡路ICを下りてすぐなので、島に到着して最初のランチスポットや、帰る直前のお土産＆休憩スポットとして最適です。</p>
+                    </div>
+                </div>
+                <div class="mag-footer">
+                    <span class="mag-est-time">⏳ 滞在目安：45〜60分</span>
+                    <a href="https://michi-awaji.co.jp/" target="_blank" class="mag-btn">🌐 公式HPを見る</a>
+                </div>
+            </div>
+        </div>
+
+        <div class="mag-article" id="spot-nijigen">
+            <div class="mag-hero" style="background-image: url('https://picsum.photos/800/400?random=4');">
+                <span class="mag-badge">テーマパーク</span>
+                <div class="mag-title-box">
+                    <p class="mag-catch">大自然の中で二次元の世界へ没入！新感覚テーマパーク</p>
+                    <h3>ニジゲンノモリ</h3>
+                </div>
+            </div>
+            <div class="mag-body">
+                <p class="mag-desc">兵庫県立淡路島公園の広大な自然を活かした体験型テーマパーク。「ドラゴンクエスト」「ゴジラ」「NARUTO」「クレヨンしんちゃん」など、人気作品の世界観をリアルに体験できるアトラクションが点在しています。実物大のゴジラにジップラインで突入するアトラクションは迫力満点。</p>
+                <div class="mag-details">
+                    <div class="mag-highlights">
+                        <h4>✨ 編集部のイチオシ！</h4>
+                        <ul>
+                            <li>全長120mの実物大ゴジラ（口の中にジップラインで飛び込む！）</li>
+                            <li>夜の森を歩くプロジェクションマッピング「ナイトウォーク」</li>
+                            <li>作品のコラボフードが楽しめるレストラン</li>
+                        </ul>
+                    </div>
+                    <div class="mag-advice">
+                        <h4>📝 まわり方アドバイス</h4>
+                        <p>公園自体が広大で、駐車場から各アトラクションまでかなり歩きます（園内トラムあり）。すべてを回るには1日かかるため、<strong>体験したいアトラクションを1〜2つに絞って計画する</strong>のがコツです。</p>
+                    </div>
+                </div>
+                <div class="mag-footer">
+                    <span class="mag-est-time">⏳ 滞在目安：2〜4時間（アトラクションによる）</span>
+                    <a href="https://nijigennomori.com/" target="_blank" class="mag-btn">🌐 公式HPを見る</a>
+                </div>
+            </div>
+        </div>
+
+        <div class="mag-article" id="spot-izanagi">
+            <div class="mag-hero" style="background-image: url('https://picsum.photos/800/400?random=5');">
+                <span class="mag-badge">歴史・パワースポット</span>
+                <div class="mag-title-box">
+                    <p class="mag-catch">国生み神話の舞台。日本最古の神社でパワーチャージ</p>
+                    <h3>伊弉諾神宮（いざなぎじんぐう）</h3>
+                </div>
+            </div>
+            <div class="mag-body">
+                <p class="mag-desc">『古事記』『日本書紀』に記される「国生み神話」で、日本列島を最初に生み出したとされる伊弉諾尊（いざなぎのみこと）と伊弉冉尊（いざなみのみこと）を祀る日本最古の神社。厳かな空気に包まれた境内には、樹齢約900年とされる「夫婦大楠」があり、縁結びや安産のパワースポットとして信仰を集めています。</p>
+                <div class="mag-details">
+                    <div class="mag-highlights">
+                        <h4>✨ 編集部のイチオシ！</h4>
+                        <ul>
+                            <li>2本の木が合体した神秘的な「夫婦大楠（めおとおおくす）」</li>
+                            <li>国生み神話のロマンを感じる荘厳な本殿</li>
+                            <li>神々しい空気が漂う表参道の散策</li>
+                        </ul>
+                    </div>
+                    <div class="mag-advice">
+                        <h4>📝 まわり方アドバイス</h4>
+                        <p>空気が最も澄んでいる午前中の早い時間の参拝が特におすすめです。御朱印を集めている方は、ぜひ「国生み大業」ゆかりの御朱印をいただきましょう。</p>
+                    </div>
+                </div>
+                <div class="mag-footer">
+                    <span class="mag-est-time">⏳ 滞在目安：40〜60分</span>
+                    <a href="https://izanagi-jingu.jp/" target="_blank" class="mag-btn">🌐 公式HPを見る</a>
+                </div>
+            </div>
+        </div>
+
+        <!-- 中部エリア -->
+        <h3 style="margin-top: 40px; color: #2b6cb0; border-left: 5px solid #2b6cb0; padding-left: 10px;">📍 中部エリア（洲本市周辺）</h3>
+
+        <div class="mag-article" id="spot-sumoto">
+            <div class="mag-hero" style="background-image: url('https://picsum.photos/800/400?random=6');">
+                <span class="mag-badge">絶景・歴史</span>
+                <div class="mag-title-box">
+                    <p class="mag-catch">淡路島屈指の絶景！大阪湾を見下ろす山城</p>
+                    <h3>洲本城跡</h3>
+                </div>
+            </div>
+            <div class="mag-body">
+                <p class="mag-desc">標高133mの三熊山山頂に築かれた山城跡。現在は昭和初期に建てられた模擬天守がそびえています。ここからの眺めは素晴らしく、眼下には洲本の市街地と美しい弧を描く大浜海岸、そして大阪湾から紀淡海峡までを一望できます。立派な石垣も残り、歴史ファンにも人気のスポットです。</p>
+                <div class="mag-details">
+                    <div class="mag-highlights">
+                        <h4>✨ 編集部のイチオシ！</h4>
+                        <ul>
+                            <li>天守閣下の展望台からの圧倒的なパノラマビュー</li>
+                            <li>全国的にも珍しい「登り石垣」の遺構</li>
+                            <li>春は桜、秋は紅葉の名所としても有名</li>
+                        </ul>
+                    </div>
+                    <div class="mag-advice">
+                        <h4>📝 まわり方アドバイス</h4>
+                        <p>山城ですが、本丸のすぐ近くまで車で登ることができます（無料駐車場あり）。道幅が少し狭いところがあるので、運転には注意が必要です。</p>
+                    </div>
+                </div>
+                <div class="mag-footer">
+                    <span class="mag-est-time">⏳ 滞在目安：30〜45分</span>
+                    <a href="https://sumoto-castle.net/" target="_blank" class="mag-btn">🌐 公式HPを見る</a>
+                </div>
+            </div>
+        </div>
+
+        <div class="mag-article" id="spot-takosen">
+            <div class="mag-hero" style="background-image: url('https://picsum.photos/800/400?random=7');">
+                <span class="mag-badge">お土産</span>
+                <div class="mag-title-box">
+                    <p class="mag-catch">試食パラダイス！淡路島土産のド定番</p>
+                    <h3>たこせんべいの里</h3>
+                </div>
+            </div>
+            <div class="mag-body">
+                <p class="mag-desc">製造工場に併設された大型の直売施設。たこ、えび、いかなどを使った約40種類ものせんべいがズラリと並び、その**ほとんどを自由に試食**することができます。休憩コーナーでは無料でコーヒーやお茶も提供されており、旅の途中のオアシス的な存在です。</p>
+                <div class="mag-details">
+                    <div class="mag-highlights">
+                        <h4>✨ 編集部のイチオシ！</h4>
+                        <ul>
+                            <li>種類豊富なせんべいを食べ比べできる試食コーナー</li>
+                            <li>ガラス越しに見学できるせんべいの製造ライン</li>
+                            <li>バラマキ用のお土産に最適なアソートパック</li>
+                        </ul>
+                    </div>
+                    <div class="mag-advice">
+                        <h4>📝 まわり方アドバイス</h4>
+                        <p>インターチェンジ（津名一宮IC）のすぐ近くにあるので、帰りの高速に乗る前の「最後のお土産まとめ買いスポット」としてスケジュールに組み込むのが定番ルートです。</p>
+                    </div>
+                </div>
+                <div class="mag-footer">
+                    <span class="mag-est-time">⏳ 滞在目安：30〜45分</span>
+                    <a href="https://www.takosenbee.jp/" target="_blank" class="mag-btn">🌐 公式HPを見る</a>
+                </div>
+            </div>
+        </div>
+
+        <div class="mag-article" id="spot-sbrick">
+            <div class="mag-hero" style="background-image: url('https://picsum.photos/800/400?random=8');">
+                <span class="mag-badge">カフェ・複合施設</span>
+                <div class="mag-title-box">
+                    <p class="mag-catch">赤レンガ倉庫をリノベした、洲本のおしゃれオアシス</p>
+                    <h3>S BRICK（エスブリック）</h3>
+                </div>
+            </div>
+            <div class="mag-body">
+                <p class="mag-desc">明治時代に建てられた旧鐘紡（カネボウ）の赤レンガ造りの紡績工場跡地をリノベーションした複合施設。レトロな外観はそのままに、内部には淡路島食材を使ったおしゃれなピザレストラン、フレッシュチーズの工房、キッズスペースなどが揃っています。</p>
+                <div class="mag-details">
+                    <div class="mag-highlights">
+                        <h4>✨ 編集部のイチオシ！</h4>
+                        <ul>
+                            <li>赤レンガの壁を背景にしたエモーショナルな写真撮影</li>
+                            <li>島内の牧場の生乳を使った出来立てチーズ</li>
+                            <li>淡路玉ねぎなど地元野菜をたっぷり乗せたピザ</li>
+                        </ul>
+                    </div>
+                    <div class="mag-advice">
+                        <h4>📝 まわり方アドバイス</h4>
+                        <p>洲本市内の中心部にあるので、城下町の散策や、他のカフェ巡りと合わせて立ち寄るのがおすすめ。雨の日の休憩スポットとしても非常に優秀です。</p>
+                    </div>
+                </div>
+                <div class="mag-footer">
+                    <span class="mag-est-time">⏳ 滞在目安：45〜60分（食事含む）</span>
+                    <a href="https://sumoto-brick.jp/" target="_blank" class="mag-btn">🌐 公式HPを見る</a>
+                </div>
+            </div>
+        </div>
+
+        <!-- 南部エリア -->
+        <h3 style="margin-top: 40px; color: #2b6cb0; border-left: 5px solid #2b6cb0; padding-left: 10px;">📍 南部エリア（南あわじ市・鳴門海峡周辺）</h3>
+
+        <div class="mag-article" id="spot-uzushio-cruise">
+            <div class="mag-hero" style="background-image: url('https://picsum.photos/800/400?random=9');">
+                <span class="mag-badge">絶景・体験</span>
+                <div class="mag-title-box">
+                    <p class="mag-catch">自然の猛威を体感！世界最大の「渦潮」へ出航</p>
+                    <h3>うずしおクルーズ（福良港）</h3>
+                </div>
+            </div>
+            <div class="mag-body">
+                <p class="mag-desc">鳴門海峡に発生する世界最大級の「渦潮」を、大型の帆船型遊覧船に乗って間近で見学する約1時間のクルーズ。轟音とともに海面がすり鉢状に渦巻く様は、まさに自然の脅威。船上から見上げる大鳴門橋の迫力も満点です。</p>
+                <div class="mag-details">
+                    <div class="mag-highlights">
+                        <h4>✨ 編集部のイチオシ！</h4>
+                        <ul>
+                            <li>目の前で渦が巻いては消えるダイナミックな自然現象</li>
+                            <li>レトロな帆船型遊覧船（咸臨丸・日本丸）での優雅なクルージング</li>
+                            <li>カモメの餌やり体験（冬場限定など時期による）</li>
+                        </ul>
+                    </div>
+                    <div class="mag-advice">
+                        <h4>📝 まわり方アドバイス</h4>
+                        <p><strong>【最重要】渦潮は潮の満ち引きで発生するため、見えない時間帯もあります。</strong>旅行の日程が決まったら、必ず公式サイトの「時刻表（期待度◎の時間）」を確認し、その時間に合わせてスケジュールを組んでください。大型船なので揺れは少ないですが、酔いやすい方は薬の準備を。</p>
+                    </div>
+                </div>
+                <div class="mag-footer">
+                    <span class="mag-est-time">⏳ 滞在目安：約1時間半（乗船約1時間）</span>
+                    <a href="https://www.uzu-shio.com/" target="_blank" class="mag-btn">🌐 公式HP・時刻表</a>
+                </div>
+            </div>
+        </div>
+
+        <div class="mag-article" id="spot-uzunooka">
+            <div class="mag-hero" style="background-image: url('https://picsum.photos/800/400?random=10');">
+                <span class="mag-badge">グルメ・映え</span>
+                <div class="mag-title-box">
+                    <p class="mag-catch">巨大な「おっ玉葱」と、絶品のご当地あわじ島バーガー！</p>
+                    <h3>うずの丘 大鳴門橋記念館</h3>
+                </div>
+            </div>
+            <div class="mag-body">
+                <p class="mag-desc">鳴門海峡を見下ろす丘の上にある複合施設。巨大な玉ねぎのオブジェ「おっ玉葱」は淡路島を代表するフォトスポットです。全国ご当地バーガーグランプリで1位に輝いた「あわじ島バーガー」の店や、絶景レストラン、玉ねぎキャッチャー（UFOキャッチャー）など、遊び心と美味しいものが詰まっています。</p>
+                <div class="mag-details">
+                    <div class="mag-highlights">
+                        <h4>✨ 編集部のイチオシ！</h4>
+                        <ul>
+                            <li>鳴門海峡を背景に「おっ玉葱」と記念撮影（カツラの無料貸出あり！）</li>
+                            <li>サクサクの玉ねぎカツが主役の「あわじ島オニオンビーフバーガー」</li>
+                            <li>レストランの豪華な「海鮮うにしゃぶ」</li>
+                        </ul>
+                    </div>
+                    <div class="mag-advice">
+                        <h4>📝 まわり方アドバイス</h4>
+                        <p>ハンバーガー店とレストランはランチタイムに大変混雑します。景色が非常に良いため、食事をしない場合でも、写真撮影とお土産探し（玉ねぎドレッシングなど）に立ち寄る価値が十分にあります。</p>
+                    </div>
+                </div>
+                <div class="mag-footer">
+                    <span class="mag-est-time">⏳ 滞在目安：60〜90分</span>
+                    <a href="https://kinen.uzunokuni.com/" target="_blank" class="mag-btn">🌐 公式HPを見る</a>
+                </div>
+            </div>
+        </div>
+
+        <div class="mag-article" id="spot-england">
+            <div class="mag-hero" style="background-image: url('https://picsum.photos/800/400?random=11');">
+                <span class="mag-badge">体験・動物</span>
+                <div class="mag-title-box">
+                    <p class="mag-catch">コアラに会える！花と動物ののどかな農業公園</p>
+                    <h3>淡路ファームパーク イングランドの丘</h3>
+                </div>
+            </div>
+            <div class="mag-body">
+                <p class="mag-desc">イギリスの湖水地方をイメージした、緑あふれる広大な農業公園。西日本で数少ない、コアラに会える施設として大人気です。他にもひつじやウサギとのふれあい、季節の花畑、玉ねぎの収穫体験（時期による）、自家製ソーセージやソフトクリームなど、のんびりとした休日を過ごすのに最適です。</p>
+                <div class="mag-details">
+                    <div class="mag-highlights">
+                        <h4>✨ 編集部のイチオシ！</h4>
+                        <ul>
+                            <li>ユーカリを食べる愛らしいコアラたち</li>
+                            <li>春のネモフィラ、夏に咲き誇る数万本のヒマワリ畑</li>
+                            <li>淡路島牛乳を使った濃厚なソフトクリーム</li>
+                        </ul>
+                    </div>
+                    <div class="mag-advice">
+                        <h4>📝 まわり方アドバイス</h4>
+                        <p>園内は「グリーンヒルエリア」と「イングランドエリア」に分かれており、無料のシャトルトレインで移動します。とても広いので、動物を見るか、体験をするか、目的を絞って回ると疲れずに楽しめます。</p>
+                    </div>
+                </div>
+                <div class="mag-footer">
+                    <span class="mag-est-time">⏳ 滞在目安：2〜3時間</span>
+                    <a href="https://www.england-hill.com/" target="_blank" class="mag-btn">🌐 公式HPを見る</a>
+                </div>
+            </div>
+        </div>
+
+        <div class="mag-article" id="spot-michinoeki-uzushio">
+            <div class="mag-hero" style="background-image: url('https://picsum.photos/800/400?random=12');">
+                <span class="mag-badge">絶景・グルメ</span>
+                <div class="mag-title-box">
+                    <p class="mag-catch">大鳴門橋に一番近い！絶景テラスと玉ねぎグルメ</p>
+                    <h3>道の駅うずしお in うずまちテラス</h3>
+                </div>
+            </div>
+            <div class="mag-body">
+                <p class="mag-desc">淡路島の最南端、大鳴門橋のすぐ横に位置する道の駅。鳴門海峡のダイナミックな激流を陸上から最も近くで見られるスポットです。※現在、本館はリニューアル工事中のため、すぐ近くの仮設店舗「うずまちテラス」で営業中ですが、絶景と名物バーガーは健在です。</p>
+                <div class="mag-details">
+                    <div class="mag-highlights">
+                        <h4>✨ 編集部のイチオシ！</h4>
+                        <ul>
+                            <li>大鳴門橋を間近に見下ろす展望テラス</li>
+                            <li>玉ねぎのツリーなど、ユニークな玉ねぎ推しの展示</li>
+                            <li>全国1位のあわじ島バーガー（うずの丘と同じ系列です）</li>
+                        </ul>
+                    </div>
+                    <div class="mag-advice">
+                        <h4>📝 まわり方アドバイス</h4>
+                        <p>船（うずしおクルーズ）に乗る時間はないけれど、鳴門海峡の渦潮の雰囲気や橋の景色を楽しみたい、という方にぴったりのスポットです。風が強いことが多いので注意してください。</p>
+                    </div>
+                </div>
+                <div class="mag-footer">
+                    <span class="mag-est-time">⏳ 滞在目安：45〜60分</span>
+                    <a href="https://eki.uzunokuni.com/" target="_blank" class="mag-btn">🌐 公式HPを見る</a>
+                </div>
+            </div>
+        </div>
+
+        <!-- 宿泊 -->
+        <h3 style="margin-top: 40px; color: #e53e3e; border-left: 5px solid #e53e3e; padding-left: 10px;">🏨 今回の宿泊施設</h3>
+
+        <div class="mag-article" id="spot-hotel">
+            <div class="mag-hero" style="background-image: url('https://picsum.photos/800/400?random=13'); border-bottom: 4px solid #e53e3e;">
+                <span class="mag-badge" style="background: #e53e3e;">宿泊・温泉</span>
+                <div class="mag-title-box">
+                    <p class="mag-catch">飲み物も絶景も追加料金なし！贅沢なオールインクルーシブ</p>
+                    <h3>グランドメルキュール淡路島リゾート&スパ</h3>
+                </div>
+            </div>
+            <div class="mag-body">
+                <p class="mag-desc">2024年春にリブランドオープン。最大の特徴は、宿泊料金に食事やラウンジでのドリンク（アルコール含む）、温泉後のリラクゼーションなどがすべて含まれる「オールインクルーシブ」スタイル。南あわじの豊かな自然と海に囲まれ、財布を気にせず極上のリラックスタイムを過ごせます。和室や洋室など多彩なお部屋と、広々とした温泉大浴場が旅の疲れを癒やしてくれます。</p>
+                <div class="mag-details">
+                    <div class="mag-highlights">
+                        <h4>✨ 編集部のイチオシ！</h4>
+                        <ul>
+                            <li>到着後すぐにビールやワインが楽しめるイブニングラウンジ</li>
+                            <li>ご当地の名物料理も並ぶ、豪華で目移りするディナービュッフェ</li>
+                            <li>湯上がり後にビネガードリンクなどでくつろげる温泉ラウンジ</li>
+                        </ul>
+                    </div>
+                    <div class="mag-advice">
+                        <h4>📝 まわり方アドバイス</h4>
+                        <p><strong>15時のチェックイン開始に合わせて到着するのが一番賢い過ごし方！</strong>観光はほどほどに切り上げて、明るいうちからラウンジでお酒を楽しんだり、温泉に浸かったりして、ホテル滞在の時間を最大限に満喫しましょう。大人気ホテルのため、夕朝食の時間は少しずらすと混雑を避けられます。</p>
+                    </div>
+                </div>
+                <div class="mag-footer">
+                    <span class="mag-est-time">⏳ 滞在目安：15:00〜翌朝出発までたっぷり満喫</span>
+                    <a href="https://grand-mercure-awajiisland-resortandspa.jp/" target="_blank" class="mag-btn" style="background: #e53e3e;">🌐 ホテル公式HP</a>
+                </div>
+            </div>
+        </div>
+
+    </section>
+
+    <!-- 追加機能セクション -->
+    <section>
+        <h2>🎒 持ち物チェックリスト</h2>
+        <div class="checklist">
+            <label><input type="checkbox"> ETCカード・運転免許証</label>
+            <label><input type="checkbox"> 財布・現金（現金のみの店舗対策）</label>
+            <label><input type="checkbox"> スマートフォン・充電器</label>
+            <label><input type="checkbox"> 着替え・下着</label>
+            <label><input type="checkbox"> 常備薬・日焼け止め</label>
+        </div>
+    </section>
+
+</div>
+
+<script>
+    // --- 地図の描画スクリプト（Leaflet.js） ---
+    
+    // 地図の初期設定（淡路島全体が見えるようにズームを調整）
+    var map = L.map('map').setView([34.50, 135.10], 9);
+
+    // 背景地図のタイルをより安定したCARTOのサーバー（Voyager）に変更
+    L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
+        maxZoom: 19,
+        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+    }).addTo(map);
+
+    // 目的地のホテルを強調するための赤いアイコン設定
+    var redIcon = new L.Icon({
+        iconUrl: 'https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-2x-red.png',
+        shadowUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/0.7.7/images/marker-shadow.png',
+        iconSize: [25, 41],
+        iconAnchor: [12, 41],
+        popupAnchor: [1, -34],
+        shadowSize: [41, 41]
+    });
+
+    // 全スポットの緯度経度データ
+    var locations = [
+        { name: "淡路SA", coords: [34.5839, 135.0125], id: null },
+        { name: "あわじ花さじき", coords: [34.5615, 134.9818], id: "spot-hanasajiki" },
+        { name: "幸せのパンケーキ", coords: [34.5097, 134.8812], id: "spot-pancake" },
+        { name: "道の駅あわじ", coords: [34.5947, 135.0123], id: "spot-michinoeki-awaji" },
+        { name: "ニジゲンノモリ", coords: [34.5815, 135.0069], id: "spot-nijigen" },
+        { name: "伊弉諾神宮", coords: [34.4601, 134.8517], id: "spot-izanagi" },
+        { name: "洲本城跡", coords: [34.3364, 134.9015], id: "spot-sumoto" },
+        { name: "たこせんべいの里", coords: [34.4375, 134.9099], id: "spot-takosen" },
+        { name: "S BRICK", coords: [34.3411, 134.8972], id: "spot-sbrick" },
+        { name: "うずしおクルーズ", coords: [34.2541, 134.7171], id: "spot-uzushio-cruise" },
+        { name: "うずの丘記念館", coords: [34.2400, 134.6644], id: "spot-uzunooka" },
+        { name: "イングランドの丘", coords: [34.3168, 134.7820], id: "spot-england" },
+        { name: "道の駅うずしお", coords: [34.2384, 134.6467], id: "spot-michinoeki-uzushio" }
+    ];
+
+    // 各スポットに青いピン（マーカー）を立てる
+    locations.forEach(function(loc) {
+        var marker = L.marker(loc.coords).addTo(map);
+        
+        // 常時表示のラベル（ツールチップ）を追加
+        marker.bindTooltip(loc.name, {
+            permanent: true,      // 常時表示
+            direction: 'right',   // ピンの右側に配置
+            className: 'custom-tooltip',
+            offset: [10, 0]       // ピンに被らないように少し右へズラす
+        });
+        
+        // 紹介記事があるスポットのみ、タップ時のスクロール機能を追加
+        if (loc.id) {
+            marker.on('click', function() {
+                var target = document.getElementById(loc.id);
+                if (target) {
+                    target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                }
+            });
+        }
+    });
+
+    // ホテル（目的地）だけは赤いピンを立てる
+    var hotelCoords = [34.2568, 134.6625];
+    var hotelMarker = L.marker(hotelCoords, {icon: redIcon}).addTo(map);
+    
+    // ホテル用のラベル（赤枠）
+    hotelMarker.bindTooltip('グランドメルキュール', {
+        permanent: true,
+        direction: 'right',
+        className: 'custom-tooltip hotel-tooltip',
+        offset: [10, 0]
+    });
+
+    hotelMarker.on('click', function() {
+        var target = document.getElementById('spot-hotel');
+        if (target) {
+            target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+    });
+
+    // キャンバス表示の調整のため、少し遅らせて地図サイズを再計算
+    setTimeout(function(){ map.invalidateSize(); }, 500);
+
+</script>
+
+</body>
+</html>
